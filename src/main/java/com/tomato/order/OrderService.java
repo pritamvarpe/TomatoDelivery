@@ -19,13 +19,16 @@ public class OrderService {
     private final OrderRepository orderRepository;
     private final CustomerRepository customerRepository;
     private final RestaurantRepository restaurantRepository;
+    private final IdempotencyService idempotencyService;
 
     public OrderService(OrderRepository orderRepository,
                         CustomerRepository customerRepository,
-                        RestaurantRepository restaurantRepository) {
+                        RestaurantRepository restaurantRepository,
+                        IdempotencyService idempotencyService) {
         this.orderRepository = orderRepository;
         this.customerRepository = customerRepository;
         this.restaurantRepository = restaurantRepository;
+        this.idempotencyService = idempotencyService;
     }
 
     @Transactional
@@ -33,8 +36,11 @@ public class OrderService {
         Customer customer = customerRepository.findByUserId(user.getId())
                 .orElseThrow(() -> new NotFoundException("Customer profile not found"));
 
-        // Idempotency: return existing order if same key already used
         if (idempotencyKey != null) {
+            // Check Redis cache first
+            var cached = idempotencyService.get(idempotencyKey);
+            if (cached.isPresent()) return cached.get();
+            // Fallback to DB
             var existing = orderRepository.findByCustomerAndIdempotencyKey(customer, idempotencyKey);
             if (existing.isPresent()) return OrderResponse.from(existing.get());
         }
@@ -53,7 +59,11 @@ public class OrderService {
                 order.getItems().add(new OrderItem(order, i.name(), i.quantity(), i.unitPrice())));
 
         orderRepository.save(order);
-        return OrderResponse.from(order);
+        OrderResponse response = OrderResponse.from(order);
+
+        if (idempotencyKey != null) idempotencyService.store(idempotencyKey, response);
+
+        return response;
     }
 
     @Transactional(readOnly = true)
