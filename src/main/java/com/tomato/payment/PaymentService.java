@@ -20,15 +20,18 @@ public class PaymentService {
     private final OrderRepository orderRepository;
     private final OrderService orderService;
     private final RabbitTemplate rabbitTemplate;
+    private final WebhookEventRepository webhookEventRepository;
 
     public PaymentService(PaymentRepository paymentRepository,
                           OrderRepository orderRepository,
                           OrderService orderService,
-                          RabbitTemplate rabbitTemplate) {
+                          RabbitTemplate rabbitTemplate,
+                          WebhookEventRepository webhookEventRepository) {
         this.paymentRepository = paymentRepository;
         this.orderRepository = orderRepository;
         this.orderService = orderService;
         this.rabbitTemplate = rabbitTemplate;
+        this.webhookEventRepository = webhookEventRepository;
     }
 
     @Transactional
@@ -38,26 +41,32 @@ public class PaymentService {
 
     @Transactional
     public void handleWebhook(WebhookRequest request) {
+        // Replay protection — skip already processed events
+        if (webhookEventRepository.existsByEventId(request.eventId())) return;
+
         Order order = orderRepository.findById(request.orderId())
                 .orElseThrow(() -> new NotFoundException("Order not found"));
 
         Payment payment = paymentRepository.findByOrder(order)
                 .orElseThrow(() -> new NotFoundException("Payment not found"));
 
+        String status;
         if ("payment.succeeded".equals(request.eventType())) {
             payment.setPaymentStatus(PaymentStatus.SUCCEEDED);
             payment.setTransactionReference(request.transactionReference());
             orderService.updateStatus(order.getId(), OrderStatus.ACCEPTED);
-
-            // Publish to dispatch queue for rider assignment
             rabbitTemplate.convertAndSend(
                     RabbitConfig.DISPATCH_EXCHANGE,
                     RabbitConfig.DISPATCH_ROUTING_KEY,
                     Map.of("orderId", order.getId().toString())
             );
-        } else if ("payment.failed".equals(request.eventType())) {
+            status = "PROCESSED";
+        } else {
             payment.setPaymentStatus(PaymentStatus.FAILED);
             orderService.updateStatus(order.getId(), OrderStatus.CANCELLED);
+            status = "FAILED";
         }
+
+        webhookEventRepository.save(new WebhookEvent(request.eventId(), request.eventType(), status));
     }
 }
