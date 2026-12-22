@@ -43,4 +43,11 @@ public class OrderController {
     public List<OrderResponse> getMyOrders(@AuthenticationPrincipal User user) {
         return orderService.getMyOrders(user);
     }
+
+    @PatchMapping("/{orderId}/status")
+    @Operation(summary = "Update order status (restaurant/rider use)")
+    public OrderResponse updateStatus(@PathVariable UUID orderId,
+                                      @RequestParam OrderStatus status) {
+        return orderService.updateStatus(orderId, status);
+    }
 }

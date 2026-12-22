@@ -69,6 +69,14 @@ public class OrderService {
                 .stream().map(OrderResponse::from).toList();
     }
 
+    @Transactional
+    public OrderResponse updateStatus(UUID orderId, OrderStatus newStatus) {
+        Order order = findById(orderId);
+        OrderStateMachine.validate(order.getStatus(), newStatus);
+        order.setStatus(newStatus);
+        return OrderResponse.from(order);
+    }
+
     Order findById(UUID orderId) {
         return orderRepository.findById(orderId)
                 .orElseThrow(() -> new NotFoundException("Order not found"));
