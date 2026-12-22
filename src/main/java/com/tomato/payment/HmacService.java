@@ -15,7 +15,7 @@ public class HmacService {
 
     private final String webhookSecret;
 
-    public HmacService(@Value("${app.webhook-secret}") String webhookSecret) {
+    public HmacService(@Value("${app.webhook.secret}") String webhookSecret) {
         this.webhookSecret = webhookSecret;
     }
 
