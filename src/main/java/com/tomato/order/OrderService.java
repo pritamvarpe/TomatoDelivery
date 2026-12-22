@@ -3,9 +3,11 @@ package com.tomato.order;
 import com.tomato.common.exception.NotFoundException;
 import com.tomato.customer.Customer;
 import com.tomato.customer.CustomerRepository;
+import com.tomato.payment.PaymentService;
 import com.tomato.restaurant.Restaurant;
 import com.tomato.restaurant.RestaurantRepository;
 import com.tomato.user.User;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -20,15 +22,18 @@ public class OrderService {
     private final CustomerRepository customerRepository;
     private final RestaurantRepository restaurantRepository;
     private final IdempotencyService idempotencyService;
+    private final PaymentService paymentService;
 
     public OrderService(OrderRepository orderRepository,
                         CustomerRepository customerRepository,
                         RestaurantRepository restaurantRepository,
-                        IdempotencyService idempotencyService) {
+                        IdempotencyService idempotencyService,
+                        @Lazy PaymentService paymentService) {
         this.orderRepository = orderRepository;
         this.customerRepository = customerRepository;
         this.restaurantRepository = restaurantRepository;
         this.idempotencyService = idempotencyService;
+        this.paymentService = paymentService;
     }
 
     @Transactional
@@ -59,8 +64,9 @@ public class OrderService {
                 order.getItems().add(new OrderItem(order, i.name(), i.quantity(), i.unitPrice())));
 
         orderRepository.save(order);
-        OrderResponse response = OrderResponse.from(order);
+        paymentService.createPendingPayment(order);
 
+        OrderResponse response = OrderResponse.from(order);
         if (idempotencyKey != null) idempotencyService.store(idempotencyKey, response);
 
         return response;
