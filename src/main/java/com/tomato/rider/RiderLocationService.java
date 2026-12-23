@@ -18,7 +18,7 @@ import java.util.List;
 @Service
 public class RiderLocationService {
 
-    static final String GEO_KEY = "riders:geo";
+    public static final String GEO_KEY = "riders:geo";
 
     private final RiderRepository riderRepository;
     private final RedisTemplate<String, String> redisTemplate;
