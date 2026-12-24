@@ -17,9 +17,12 @@ import java.util.UUID;
 public class OrderController {
 
     private final OrderService orderService;
+    private final DelayClassificationService delayClassificationService;
 
-    public OrderController(OrderService orderService) {
+    public OrderController(OrderService orderService,
+                           DelayClassificationService delayClassificationService) {
         this.orderService = orderService;
+        this.delayClassificationService = delayClassificationService;
     }
 
     @PostMapping
@@ -49,5 +52,11 @@ public class OrderController {
     public OrderResponse updateStatus(@PathVariable UUID orderId,
                                       @RequestParam OrderStatus status) {
         return orderService.updateStatus(orderId, status);
+    }
+
+    @GetMapping("/{orderId}/delay-status")
+    @Operation(summary = "Get delay classification for an order")
+    public DelayResponse getDelayStatus(@PathVariable UUID orderId) {
+        return delayClassificationService.classify(orderId);
     }
 }
