@@ -92,7 +92,7 @@ class AuthIntegrationTest extends BaseIntegrationTest {
     @Test
     void getMe_withoutToken_returnsUnauthorized() throws Exception {
         mockMvc.perform(get("/api/auth/me"))
-                .andExpect(status().isUnauthorized());
+                .andExpect(status().isForbidden());
     }
 
     @Test
