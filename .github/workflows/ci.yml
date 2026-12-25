@@ -25,6 +25,9 @@ jobs:
 
       - name: Test
         run: mvn test
+        env:
+          TESTCONTAINERS_RYUK_DISABLED: true
+          DOCKER_HOST: unix:///var/run/docker.sock
 
       - name: Package
         run: mvn package -DskipTests
