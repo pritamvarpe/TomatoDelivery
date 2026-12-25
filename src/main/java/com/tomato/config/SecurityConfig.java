@@ -40,9 +40,10 @@ public class SecurityConfig {
                 // Role-specific
                 .requestMatchers(HttpMethod.POST, "/api/orders").hasRole("CUSTOMER")
                 .requestMatchers(HttpMethod.GET, "/api/orders/*/track").hasRole("CUSTOMER")
-                .requestMatchers(HttpMethod.POST, "/api/riders/*/location").hasRole("RIDER")
-                .requestMatchers(HttpMethod.GET, "/api/riders/*/offers").hasRole("RIDER")
-                .requestMatchers(HttpMethod.POST, "/api/riders/*/offers/*/accept").hasRole("RIDER")
+                .requestMatchers(HttpMethod.POST, "/api/riders/location").hasRole("RIDER")
+                .requestMatchers(HttpMethod.GET, "/api/riders/offers/pending").hasRole("RIDER")
+                .requestMatchers(HttpMethod.POST, "/api/riders/offers/*/accept").hasRole("RIDER")
+                .requestMatchers(HttpMethod.POST, "/api/riders/offers/*/decline").hasRole("RIDER")
                 .requestMatchers("/api/eval/**").hasRole("ADMIN")
                 // Everything else requires authentication
                 .anyRequest().authenticated()
