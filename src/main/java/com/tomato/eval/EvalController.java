@@ -23,16 +23,19 @@ public class EvalController {
     private final OrderRepository orderRepository;
     private final GeoDispatchService geoDispatchService;
     private final PaymentService paymentService;
+    private final OrderSimulator orderSimulator;
 
     @Value("${app.eval.enabled:false}")
     private boolean evalEnabled;
 
     public EvalController(OrderRepository orderRepository,
                           GeoDispatchService geoDispatchService,
-                          PaymentService paymentService) {
+                          PaymentService paymentService,
+                          OrderSimulator orderSimulator) {
         this.orderRepository = orderRepository;
         this.geoDispatchService = geoDispatchService;
         this.paymentService = paymentService;
+        this.orderSimulator = orderSimulator;
     }
 
     @GetMapping("/orders")
@@ -68,6 +71,16 @@ public class EvalController {
         paymentService.handleWebhook(webhook);
         geoDispatchService.dispatch(orderId);
         return ResponseEntity.ok("Simulated payment + dispatch for order " + orderId);
+    }
+
+    @PostMapping("/simulate")
+    @Operation(summary = "Admin — simulate a full order from scratch")
+    public SimulatorResponse simulate(@RequestParam UUID customerId,
+                                      @RequestParam UUID restaurantId,
+                                      @RequestParam double lat,
+                                      @RequestParam double lng) {
+        checkEnabled();
+        return orderSimulator.simulate(customerId, restaurantId, lat, lng);
     }
 
     private void checkEnabled() {
